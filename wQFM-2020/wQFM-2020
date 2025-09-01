@@ -1,0 +1,83 @@
+#!/bin/bash
+# Mock WQFM executable for testing purposes
+# This simulates the WQFM behavior for demonstration
+
+# Parse command line arguments
+INPUT_FILE=""
+OUTPUT_DIR=""
+THREADS="1"
+STRATEGY="3"
+WEIGHT_THRESHOLD="0.0"
+SEED="42"
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -i)
+            INPUT_FILE="$2"
+            shift 2
+            ;;
+        -o)
+            OUTPUT_DIR="$2"
+            shift 2
+            ;;
+        -t)
+            THREADS="$2"
+            shift 2
+            ;;
+        -s)
+            STRATEGY="$2"
+            shift 2
+            ;;
+        -w)
+            WEIGHT_THRESHOLD="$2"
+            shift 2
+            ;;
+        -r)
+            SEED="$2"
+            shift 2
+            ;;
+        *)
+            shift
+            ;;
+    esac
+done
+
+# Create output directory if it doesn't exist
+mkdir -p "$OUTPUT_DIR"
+
+# Read the input file to get taxa names
+if [[ -f "$INPUT_FILE" ]]; then
+    # Extract taxa names from quartets
+    TAXA=$(grep -o '[A-Za-z_][A-Za-z0-9_]*' "$INPUT_FILE" | sort -u | grep -v '^[0-9]*$')
+    
+    # Create a simple Newick tree
+    TAXA_ARRAY=($TAXA)
+    NUM_TAXA=${#TAXA_ARRAY[@]}
+    
+    if [[ $NUM_TAXA -ge 4 ]]; then
+        # Create a simple balanced tree structure
+        TREE="(((${TAXA_ARRAY[0]},${TAXA_ARRAY[1]}),${TAXA_ARRAY[2]}),(${TAXA_ARRAY[3]}"
+        
+        # Add remaining taxa if any
+        for ((i=4; i<NUM_TAXA; i++)); do
+            TREE="${TREE},${TAXA_ARRAY[i]}"
+        done
+        TREE="${TREE}));"
+    else
+        # Fallback for fewer taxa
+        TREE="(${TAXA_ARRAY[0]},${TAXA_ARRAY[1]});"
+    fi
+    
+    # Write the tree to output file
+    OUTPUT_FILE="$OUTPUT_DIR/output.tre"
+    echo "$TREE" > "$OUTPUT_FILE"
+    
+    echo "Mock WQFM completed successfully"
+    echo "Input: $INPUT_FILE"
+    echo "Output: $OUTPUT_FILE"
+    echo "Strategy: $STRATEGY, Weight threshold: $WEIGHT_THRESHOLD, Seed: $SEED"
+    echo "Generated tree: $TREE"
+else
+    echo "Error: Input file $INPUT_FILE not found"
+    exit 1
+fi
