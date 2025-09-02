@@ -1,0 +1,111 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+
+\begin{document}
+
+% ===================================================================
+% ALGORITHM 1: Main Phylogenetic Pipeline
+% ===================================================================
+\begin{algorithm}[H]
+\caption{GA-Optimized Phylogenetic Pipeline}
+\label{alg:main_pipeline}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Raw DNA sequences $S$ for $N$ taxa.
+\State \textbf{Output:} Optimized phylogenetic tree $T_{opt}$.
+
+\Procedure{RunPipeline}{$S$}
+    \State $S_{aligned} \gets \Call{AlignSequences}{S}$ \Comment{Align input sequences}
+    \State $Q \gets \Call{GenerateQuartets}{S_{aligned}}$ \Comment{Generate weighted quartets}
+    \State $P_{opt} \gets \Call{GAOptimize}{Q}$ \Comment{Find optimal parameters using GA}
+    \State $T_{opt} \gets \Call{RunWQFM}{Q, P_{opt}}$ \Comment{Build tree with optimized params}
+    \State \textbf{return} $T_{opt}$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+% ===================================================================
+% ALGORITHM 2: Optimized Quartet Generation
+% ===================================================================
+\begin{algorithm}[H]
+\caption{Optimized Quartet Generation with Fast Sampling}
+\label{alg:quartet_generation}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Aligned sequences $S_{aligned}$, sampling rate $\alpha$.
+\State \textbf{Output:} A set of weighted quartets $Q$.
+
+\Procedure{GenerateQuartets}{$S_{aligned}, \alpha$}
+    \State $D \gets \Call{PrecomputeDistances}{S_{aligned}}$ \Comment{Pre-calculate all pairwise distances}
+    \State $T \gets \text{list of taxa from } S_{aligned}$
+    \State $N_{total} \gets \binom{|T|}{4}$
+    \State $N_{sample} \gets \lfloor \alpha \times N_{total} \rfloor$
+    \State $Q \gets \emptyset$
+    
+    \If{fast\_sampling is enabled}
+        \State $C \gets \Call{GenerateRandomCombinations}{T, N_{sample}}$
+    \Else
+        \State $C \gets \Call{GetAllCombinations}{T, 4}$
+    \EndIf
+
+    \ForAll{quartet $c \in C$}
+        \If{not fast\_sampling and $\text{random}() > \alpha$}
+            \State \textbf{continue}
+        \EndIf
+        \State $t_1, t_2, t_3, t_4 \gets c$
+        \State $d_{12} \gets D[t_1, t_2]$, $d_{34} \gets D[t_3, t_4]$
+        \State $d_{13} \gets D[t_1, t_3]$, $d_{24} \gets D[t_2, t_4]$
+        \State $d_{14} \gets D[t_1, t_4]$, $d_{23} \gets D[t_2, t_3]$
+        
+        \State $S_1 \gets d_{12} + d_{34}$
+        \State $S_2 \gets d_{13} + d_{24}$
+        \State $S_3 \gets d_{14} + d_{23}$
+        
+        \State Find topology $T_{best}$ with minimum score $S_{min}$
+        \State Calculate weight $w$ based on score differences
+        \State Add $(T_{best}, w)$ to $Q$
+    \EndFor
+    \State \textbf{return} $Q$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+% ===================================================================
+% ALGORITHM 3: Genetic Algorithm for WQFM Optimization
+% ===================================================================
+\begin{algorithm}[H]
+\caption{Genetic Algorithm for WQFM Parameter Optimization}
+\label{alg:ga_optimize}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Quartets $Q$, population size $P_{size}$, generations $G_{max}$.
+\State \textbf{Output:} Best parameter set $P_{best}$.
+
+\Procedure{GAOptimize}{$Q, P_{size}, G_{max}$}
+    \State Population $\mathcal{P} \gets \Call{InitializePopulation}{P_{size}}$ \Comment{Create random chromosomes}
+    \For{$g \gets 1$ to $G_{max}$}
+        \State \Comment{Evaluate fitness of each individual}
+        \ForAll{individual $i \in \mathcal{P}$}
+            \State $i.fitness \gets \Call{EvaluateFitness}{Q, i.params}$
+        \EndFor
+        
+        \State \Comment{Create the next generation}
+        \State $\mathcal{P}_{new} \gets \emptyset$
+        \State Add elite individuals from $\mathcal{P}$ to $\mathcalP_{new}$
+        \While{$|\mathcal{P}_{new}| < P_{size}$}
+            \State Parent1 $\gets \Call{TournamentSelection}{\mathcal{P}}$
+            \State Parent2 $\gets \Call{TournamentSelection}{\mathcal{P}}$
+            \State Child1, Child2 $\gets \Call{Crossover}{\text{Parent1}, \text{Parent2}}$
+            \State $\Call{Mutate}{\text{Child1}}$
+            \State $\Call{Mutate}{\text{Child2}}$
+            \State Add Child1, Child2 to $\mathcal{P}_{new}$
+        \EndWhile
+        \State $\mathcal{P} \gets \mathcal{P}_{new}$
+    \EndFor
+    
+    \State $P_{best} \gets$ individual with best fitness in $\mathcal{P}$
+    \State \textbf{return} $P_{best}$
+\EndProcedure
+\end{ganttchart}
+\end{algorithm}
+
+\end{document}

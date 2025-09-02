@@ -1,6 +1,6 @@
 {
-    "strategy": 1,
-    "weight_threshold": 0.5837163486184397,
-    "sampling_rate": 0.5247292808314176,
-    "seed": 417
+    "strategy": 2,
+    "weight_threshold": 0.22018426504514388,
+    "sampling_rate": 0.5093225691012541,
+    "seed": 127
 }
